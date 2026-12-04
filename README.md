@@ -462,6 +462,8 @@ everything, and the hook's `--safe` applies only merges and stale-value replacem
 
 Issues and PRs welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) and the
 [Code of Conduct](CODE_OF_CONDUCT.md). Security reports: [SECURITY.md](SECURITY.md).
+What is planned, and good first issues: **[docs/ROADMAP.md](docs/ROADMAP.md)**.
+If agentdream is useful to you, a star on the repository helps other people find it.
 The core stays stdlib-only; `pip install -e ".[dev]"`, then `python -m pytest -q`,
 `ruff check src tests examples` and `mypy`.
 

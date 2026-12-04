@@ -227,3 +227,21 @@ def test_site_index_is_built_from_page_source():
     spec.loader.exec_module(mod)
     assert (ROOT / "site" / "index.html").read_text(encoding="utf-8") == mod.build(), \
         "site/index.html is stale: run python scripts/build_site.py"
+
+
+def test_contributing_layout_lists_every_module():
+    """The layout in CONTRIBUTING.md names every module, so it cannot go stale when one is added."""
+    text = (ROOT / "CONTRIBUTING.md").read_text(encoding="utf-8")
+    pkg = ROOT / "src" / "agentdream"
+    names = [p.name for p in pkg.glob("*.py") if not p.name.startswith("__")]
+    names += [p.name + "/" for p in pkg.iterdir() if p.is_dir() and not p.name.startswith("__")]
+    missing = [n for n in sorted(names) if n not in text]
+    assert not missing, f"CONTRIBUTING.md layout is missing: {missing}"
+
+
+def test_roadmap_names_the_current_version():
+    import agentdream
+
+    text = (ROOT / "docs" / "ROADMAP.md").read_text(encoding="utf-8")
+    assert f"at version {agentdream.__version__}" in text, \
+        "docs/ROADMAP.md 'Last reviewed' line is behind the package version: review it and update the line"
