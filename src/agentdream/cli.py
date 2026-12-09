@@ -95,6 +95,13 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--version", action="version", version=f"agentdream {__version__}")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
+    p = sub.add_parser("demo", help="try it: a dry-run dream over a bundled example (no model, no network)")
+    p.add_argument("--dir", help="copy the example here (a new or empty directory; default: a new temp directory)")
+    p.add_argument("--backend", "-b", default="deterministic",
+                   help="backend for the demo dream (default: deterministic, which sends nothing anywhere)")
+    p.add_argument("--model", default=None)
+    p.add_argument("--full", action="store_true", help="print the full report instead of the summary")
+
     p = sub.add_parser("dream", help="run a dream (dry run: stages a new store + report)")
     _dream_args(p)
     p.add_argument("--out", "-o", help="output directory for the new store + report")
@@ -317,6 +324,15 @@ def _split_dream(settings: Any) -> tuple[str, list[str], str, dict[str, Any]]:
 
 def _run(args: argparse.Namespace) -> int:
     from .jobs import DreamJob
+
+    if args.cmd == "demo":
+        from .demo import render as render_demo
+        from .demo import run_demo
+
+        job, root = run_demo(args.dir, backend=args.backend, model=args.model)
+        ok = job.status == "completed"
+        print(render_demo(job, root, full=args.full), end="", file=sys.stdout if ok else sys.stderr)
+        return 0 if ok else 1
 
     if args.cmd == "dream":
         from .api import dream
