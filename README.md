@@ -33,9 +33,17 @@ your Claude Code login.
 
 ```bash
 pip install agentdream               # Python >= 3.10, no dependencies
-git clone https://github.com/mvplab-ai/agentdream && cd agentdream     # only for the bundled example below
+agentdream demo                      # a dry-run dream over a bundled example: no model, no network
+```
 
-agentdream dream --memory examples/memory --sessions examples/sessions     # dry run: nothing is changed
+`demo` copies a small example memory and five session transcripts into a new folder, dreams over them
+and prints what it would change, with the transcript lines behind each correction. It ends with the
+commands to accept, and undo, a change in that copy.
+
+On your own agent's memory:
+
+```bash
+agentdream dream --memory ./memory --sessions "./logs/*.jsonl"     # dry run: nothing is changed
 agentdream show <job-id>                 # the report: what changed, why, with transcript citations
 agentdream accept <job-id>               # apply it (the original is backed up first)
 agentdream accept <job-id> --only correct-2ec6281c,merge-a91fbf3a     # ...or just some operations

@@ -271,6 +271,7 @@ stateDiagram-v2
 | `scheduler.py` | Idle / interval / every-N-sessions triggers with persisted state and injectable clock. |
 | `claude_hook.py` | Claude Code hook: stdin payload, gating, locks, detached worker, auto-apply policy, settings.json installer; installer for the `/dream` skill. |
 | `skill/SKILL.md` | The bundled Claude Code skill (`/dream`): instructions, not code. |
+| `demo.py` | `agentdream demo`: copies `demo_data/` (the bundled example) to a new folder and runs a dry-run dream over it. |
 | `bench.py` | Labelled synthetic workload and before / after scoring (`agentdream benchmark`). See [BENCHMARK.md](BENCHMARK.md). |
 | `mcp_server.py` | JSON-RPC 2.0 MCP server over stdio (newline-delimited), six tools. |
 | `util.py` | Atomic writes, tree hashing, durations, timestamps, token estimate. |

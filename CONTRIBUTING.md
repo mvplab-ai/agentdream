@@ -48,7 +48,9 @@ python -m venv .venv
 
 Docs are tested too: `tests/test_docs.py` runs every Python block marked `<!-- test: run -->` in the
 README and `docs/`, parses every `agentdream ...` command line against the real CLI, and lints the Mermaid
-diagrams. Regenerate the README's before/after sample with `python examples/run_example.py` if you change
+diagrams. If you change `examples/memory` or `examples/sessions`, copy them over `src/agentdream/demo_data/` too
+(`tests/test_demo.py` fails until you do). Regenerate the README's before/after sample with
+`python examples/run_example.py` if you change
 the heuristics.
 
 Edge cases go in `tests/edge/test_<area>.py` (one file per area) with a one-line docstring per test; the
@@ -87,6 +89,8 @@ src/agentdream/
   config.py          config files, env vars, precedence (_toml.py: TOML loading)
   mcp_server.py      stdio MCP server
   api.py             dream(), dream_async()
+  demo.py            `agentdream demo`: a dry run over demo_data/ copied to a new folder
+  demo_data/         copy of examples/memory and examples/sessions shipped in the wheel (a test keeps them equal)
   util.py            atomic writes, hashing, timestamps, token estimate
   cli.py             `agentdream` command
 evals/claude_code/   the evaluation on Claude Code itself: run.py and its results.json
