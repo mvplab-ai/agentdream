@@ -231,3 +231,35 @@ def test_llm_flag_with_two_targets_never_deletes(tmp_path):
     job = dream(mem, [s], backend=OneShot())
     (flag,) = [o for o in job.operations if o.origin == "oneshot"]
     assert not flag.changes_store and len(final_contents(job)) == 2
+
+
+def test_dated_numeric_threshold_notes_replace_older_value(tmp_path):
+    """Non-copula numeric/threshold facts with the same qualified subject replace older dated values."""
+    mem, s = _ws(tmp_path, [
+        "CI fails below 80% test coverage. (2025-10-01)",
+        "CI fails below 90% test coverage. (2026-02-01)",
+        "Rate limiter throttles above 100 requests per minute. (2025-05-01)",
+        "Rate limiter throttles above 250 requests per minute. (2026-01-15)",
+        "Sessions expire after 30 minutes. (2025-06-01)",
+        "Sessions expire after 60 minutes. (2026-03-01)",
+    ], {"1.jsonl": ["unrelated chatter"]})
+    job = dream(mem, [s])
+    replaces = [o for o in job.operations if o.type == "replace"]
+    assert len(replaces) == 3
+    final = final_contents(job)
+    assert final == [
+        "CI fails below 90% test coverage. (2026-02-01)",
+        "Rate limiter throttles above 250 requests per minute. (2026-01-15)",
+        "Sessions expire after 60 minutes. (2026-03-01)",
+    ]
+
+
+def test_dated_numeric_threshold_notes_distinct_qualifiers_do_not_conflict(tmp_path):
+    """Distinct post-number qualifiers keep both notes rather than treating them as the same fact."""
+    mem, s = _ws(tmp_path, [
+        "CI fails below 80% branch coverage. (2025-10-01)",
+        "CI fails below 90% line coverage. (2026-02-01)",
+    ], {"1.jsonl": ["unrelated chatter"]})
+    job = dream(mem, [s])
+    assert not [o for o in job.operations if o.type == "replace"]
+    assert len(final_contents(job)) == 2

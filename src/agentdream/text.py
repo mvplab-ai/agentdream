@@ -408,6 +408,26 @@ def parse_claim(sentence: str) -> Claim | None:
             right_clean = re.sub(r"\s+(?:now|currently|nowadays|these days|today|instead|anymore)$", "", right_clean)
             return Claim(sentence, "fact", subj, _core(left) or subj, right_clean, token_set(right_clean),
                          -1 if neg else 1, slots(right_clean))
+
+    # Facts expressed with an action/threshold verb and a single numeric value, e.g.
+    # "CI fails below 80% test coverage." or "Sessions expire after 30 minutes."
+    if not raw.endswith("?"):
+        num_matches = list(_NUM.finditer(text))
+        if len(num_matches) == 1:
+            nm = num_matches[0]
+            left = re.sub(r"^(?:that|note that|remember that|remember:|fact:)\s+", "", text[: nm.start()]).strip()
+            val = nm.group(0)
+            after = text[nm.end():]
+            if after.startswith("%"):
+                val += "%"
+                after = after[1:]
+            right = after.strip().rstrip(".!")
+            left_toks = token_set(left)
+            subj = token_set(f"{left} {right}")
+            if left_toks and len(subj) >= 2:
+                neg = any(t in NEGATIONS for t in tokens(text))
+                return Claim(sentence, "fact", subj, _core(left) or left_toks, val, token_set(val),
+                             -1 if neg else 1, slots(val))
     return None
 
 
