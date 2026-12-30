@@ -15,10 +15,19 @@ SHELLS = ("bash", "zsh", "fish")
 DREAM_FLAGS = ("--memory", "--sessions", "--backend", "--model")
 
 
-def _subcommands() -> list[str]:
+def _subcommand_help() -> dict[str, str | None]:
     parser = build_parser()
     sub = next(a for a in parser._actions if getattr(a, "choices", None))
-    return sorted(sub.choices)
+    helps = {action.dest: action.help for action in sub._choices_actions}
+    return {name: helps.get(name) for name in sub.choices}
+
+
+def _subcommands() -> list[str]:
+    return sorted(name for name, help_text in _subcommand_help().items() if help_text != "==SUPPRESS==")
+
+
+def _hidden_subcommands() -> list[str]:
+    return sorted(name for name, help_text in _subcommand_help().items() if help_text == "==SUPPRESS==")
 
 
 def _script(shell: str, capsys) -> str:
@@ -41,6 +50,8 @@ def test_generated_script_mentions_every_subcommand_and_dream_flags(shell, capsy
     assert script.strip(), f"{shell} completion script is empty"
     for cmd in _subcommands():
         assert cmd in script, f"{shell} script is missing subcommand {cmd}"
+    for cmd in _hidden_subcommands():
+        assert cmd not in script, f"{shell} script offers hidden subcommand {cmd}"
     for flag in DREAM_FLAGS:
         needle = f"-l {flag[2:]}" if shell == "fish" else flag
         assert needle in script, f"{shell} script is missing dream flag {flag}"
@@ -138,7 +149,9 @@ complete_line() {
   COMP_CWORD=$((${#COMP_WORDS[@]} - 1))
   COMPREPLY=()
   _agentdream
-  printf '%s\n' "${COMPREPLY[@]}"
+  if [ ${#COMPREPLY[@]} -gt 0 ]; then
+    printf '%s\n' "${COMPREPLY[@]}"
+  fi
 }
 echo "=== sub ==="
 complete_line "agentdream "
@@ -161,6 +174,7 @@ complete_line "agentdream demo --"
     sections = _sections(proc.stdout)
     assert "dream" in sections["sub"]
     assert "completions" in sections["sub"]
+    assert "hook-worker" not in sections["sub"]
     assert sections["prefix"] == ["dream"]
     assert sections["nomatch"] == []
     for flag in DREAM_FLAGS:
@@ -201,6 +215,7 @@ _agentdream_complete agentdream demo --
     assert "Traceback" not in proc.stderr
     sections = _sections(proc.stdout)
     assert "dream" in sections["sub"]
+    assert "hook-worker" not in sections["sub"]
     assert sections["prefix"] == ["dream"]
     assert sections["nomatch"] == []
     for flag in DREAM_FLAGS:
@@ -228,6 +243,7 @@ def test_fish_loads_and_completes_subcommands_and_dream_flags(tmp_path, capsys):
 
     sub = complete("agentdream ")
     assert "dream" in sub
+    assert "hook-worker" not in sub
     prefix = complete("agentdream dr")
     assert prefix == ["dream"]
     assert complete("agentdream zzzz") == []
@@ -238,6 +254,104 @@ def test_fish_loads_and_completes_subcommands_and_dream_flags(tmp_path, capsys):
     demo_flags = complete("agentdream demo --")
     assert "--dir" in demo_flags
     assert "--memory" not in demo_flags
+
+
+def test_bash_completes_paths_with_spaces(tmp_path, capsys):
+    bash = _which("bash")
+    spaced = tmp_path / "path with spaces"
+    spaced.mkdir()
+    script_path = tmp_path / "agentdream.bash"
+    script_path.write_text(_script("bash", capsys), encoding="utf-8")
+    probe = tmp_path / "probe-paths.bash"
+    probe.write_text(
+        r"""
+set -euo pipefail
+cd "$2"
+source "$1"
+COMP_WORDS=(agentdream dream --memory path)
+COMP_CWORD=3
+COMP_LINE="agentdream dream --memory path"
+COMPREPLY=()
+_agentdream
+if [ ${#COMPREPLY[@]} -gt 0 ]; then
+  printf '%s\n' "${COMPREPLY[@]}"
+fi
+""",
+        encoding="utf-8",
+    )
+    proc = _run([bash, str(probe), str(script_path), str(tmp_path)])
+    assert proc.returncode == 0, proc.stderr
+    candidates = [line for line in proc.stdout.splitlines() if line]
+    assert candidates == ["path with spaces"]
+    assert "with" not in candidates
+    assert "spaces" not in candidates
+
+
+def test_zsh_completes_paths_after_memory(tmp_path, capsys):
+    zsh = _which("zsh")
+    spaced = tmp_path / "path with spaces"
+    spaced.mkdir()
+    script_path = tmp_path / "agentdream.zsh"
+    script_path.write_text(_script("zsh", capsys), encoding="utf-8")
+    proc = _run(
+        [
+            zsh,
+            "-f",
+            "-c",
+            'cd "$1"; source "$2"; _agentdream_complete agentdream dream --memory path',
+            "_",
+            str(tmp_path),
+            str(script_path),
+        ],
+    )
+    assert proc.returncode == 0, proc.stderr
+    candidates = [line for line in proc.stdout.splitlines() if line]
+    assert any(item.rstrip("/") == "path with spaces" for item in candidates)
+    assert "with" not in candidates
+    assert "spaces" not in candidates
+
+
+def test_fish_completes_paths_after_memory(tmp_path, capsys):
+    fish = _which("fish")
+    spaced = tmp_path / "path with spaces"
+    spaced.mkdir()
+    script_path = tmp_path / "agentdream.fish"
+    script_path.write_text(_script("fish", capsys), encoding="utf-8")
+    proc = _run(
+        [
+            fish,
+            "-c",
+            f"cd {str(tmp_path)!r}; source {str(script_path)!r}; complete -C 'agentdream dream --memory path'",
+        ]
+    )
+    assert proc.returncode == 0, proc.stderr
+    candidates = [row.split("\t", 1)[0] for row in proc.stdout.splitlines() if row]
+    assert any(item.rstrip("/") == "path with spaces" for item in candidates)
+
+
+def test_completions_offers_shell_names(tmp_path, capsys):
+    bash = _which("bash")
+    script_path = tmp_path / "agentdream.bash"
+    script_path.write_text(_script("bash", capsys), encoding="utf-8")
+    probe = tmp_path / "probe-shells.bash"
+    probe.write_text(
+        r"""
+set -euo pipefail
+source "$1"
+COMP_WORDS=(agentdream completions "")
+COMP_CWORD=2
+COMPREPLY=()
+_agentdream
+if [ ${#COMPREPLY[@]} -gt 0 ]; then
+  printf '%s\n' "${COMPREPLY[@]}"
+fi
+""",
+        encoding="utf-8",
+    )
+    proc = _run([bash, str(probe), str(script_path)])
+    assert proc.returncode == 0, proc.stderr
+    offered = set(proc.stdout.splitlines())
+    assert {"bash", "zsh", "fish"} <= offered
 
 
 def test_cli_subprocess_unsupported_shell_has_no_traceback():
