@@ -242,7 +242,8 @@ stateDiagram-v2
 | `__init__.py` | Public API re-exports (`dream`, `accept`, `DreamJob`, `Pipeline`, registries, models, ...). |
 | `__main__.py` | `python -m agentdream` → `cli.main`. |
 | `api.py` | `dream()` / `dream_async()` / `make_config()`: build a `DreamConfig`, run a `DreamJob`, optional apply. |
-| `cli.py` | argparse CLI: `dream`, `check`, `status`, `list`, `show`, `accept`, `discard`, `restore`, `pending`, `cancel`, `schedule`, `serve-mcp`, `config`, `hook`, `install-claude-hook`, `uninstall-claude-hook`. |
+| `cli.py` | argparse CLI: `dream`, `check`, `status`, `list`, `show`, `accept`, `discard`, `restore`, `pending`, `cancel`, `schedule`, `serve-mcp`, `config`, `hook`, `install-claude-hook`, `uninstall-claude-hook`, `completions`. |
+| `completions.py` | Builds bash, zsh, and fish completion scripts from `cli.build_parser()`. |
 | `config.py` | Config discovery (`.agentdream.toml`, `[tool.agentdream]`, user file), env vars, type coercion, precedence, source tracking. |
 | `_toml.py` | `tomllib` → `tomli` → built-in TOML-subset parser (Python 3.10 without extras). |
 | `context.py` | `DreamConfig` (all options), `DreamContext` (state shared by phases), `DreamCanceled`, `DreamLimitError`, sentence index. |
