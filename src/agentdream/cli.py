@@ -254,6 +254,9 @@ def build_parser() -> argparse.ArgumentParser:
         if name.startswith("install"):
             p.add_argument("--force", action="store_true", help="replace a /dream skill that is not agentdream's")
 
+    p = sub.add_parser("completions", help="print a bash, zsh, or fish completion script")
+    p.add_argument("shell", choices=["bash", "zsh", "fish"], help="shell to generate completions for")
+
     p = sub.add_parser("benchmark", help="score a dream on a labelled synthetic store (before / after)")
     p.add_argument("--backend", "-b", default="deterministic")
     p.add_argument("--model", default=None)
@@ -360,6 +363,12 @@ def _split_dream(settings: Any) -> tuple[str, list[str], str, dict[str, Any]]:
 
 def _run(args: argparse.Namespace) -> int:
     from .jobs import DreamJob
+
+    if args.cmd == "completions":
+        from .completions import render as render_completions
+
+        sys.stdout.write(render_completions(args.shell))
+        return 0
 
     if args.cmd == "demo":
         from .demo import render as render_demo

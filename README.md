@@ -68,6 +68,23 @@ SQLite database or `stancelog:<path>`; `--sessions` takes transcript files, fold
 `{"role", "content"}` JSONL, Claude Code session files, OpenAI-style message JSON, or plain
 `User: / Assistant:` text — auto-detected).
 
+## Shell completions
+
+`agentdream completions bash`, `agentdream completions zsh`, and `agentdream completions fish` print a
+completion script generated from the current CLI. Load it in the shell you use:
+
+```bash
+agentdream completions bash
+agentdream completions zsh
+agentdream completions fish
+# bash: eval "$(agentdream completions bash)"
+# zsh:  eval "$(agentdream completions zsh)"
+# fish: agentdream completions fish | source
+```
+
+Tab then completes subcommands and flags such as `dream --memory`, `--sessions`, `--backend`, and `--model`.
+The command prints only the script and does not change memory stores or shell startup files.
+
 ## Architecture
 
 Entry points share one config and one pipeline. Memory and transcripts are read-only — the input

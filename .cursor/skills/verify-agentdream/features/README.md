@@ -56,3 +56,4 @@ Each feature file starts with an H1 title and one paragraph. It then uses exactl
 - [benchmark](./benchmark.md) scores a dream on a labelled synthetic store.
 - [python-api](./python-api.md) covers `dream()` and `dream_async()`.
 - [site](./site.md) covers the static site in `site/`.
+- [completions](./completions.md) prints bash, zsh, and fish completion scripts and loads them for Tab completion.

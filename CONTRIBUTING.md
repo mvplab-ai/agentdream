@@ -39,6 +39,7 @@ python -m venv .venv
 .venv/bin/pip install -e ".[dev]"                 # pytest, pytest-cov, hypothesis, ruff, mypy
 .venv/bin/pip install "git+https://github.com/systemagents-ai/stancelog"   # optional: run the stancelog adapter tests too
 .venv/bin/python -m pytest -q                      # ~25 s
+# optional: eval "$(agentdream completions bash)"  # or zsh; fish: agentdream completions fish | source
 .venv/bin/python -m pytest -q -m edge              # only the edge-case suite (tests/edge)
 .venv/bin/python scripts/edge_case_table.py --write docs/EDGE_CASES.md   # refresh EDGE_CASES.md + the table in docs/TESTING.md
 .venv/bin/python -m pytest -q --cov=agentdream --cov-report=term-missing   # CI enforces fail_under
@@ -96,6 +97,7 @@ src/agentdream/
   demo_data/         copy of examples/memory and examples/sessions shipped in the wheel (a test keeps them equal)
   util.py            atomic writes, hashing, timestamps, token estimate
   cli.py             `agentdream` command
+  completions.py     bash / zsh / fish completion scripts generated from the CLI parser
 evals/claude_code/   the evaluation on Claude Code itself: run.py and its results.json
 plugin/              the Claude Code plugin; its skill is built from src/agentdream/skill/SKILL.md
                      by scripts/build_plugin.py (a test fails if it drifts)
